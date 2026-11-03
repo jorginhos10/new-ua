@@ -1122,7 +1122,8 @@ class AnalisisControlador
         }
 
         if ($modoColumnas === 'completo') {
-            $columnasAnios[] = ['clave' => 'anterior_total', 'etiqueta' => $anioAnteriorNumero . ' (Final)', 'registro' => $aniosPorNumero[$anioAnteriorNumero] ?? null, 'corte' => null, 'grupo' => 'anterior'];
+            // Presupuesto inicial (aprobado) del año anterior; la variación % se calcula contra esta columna.
+            $columnasAnios[] = ['clave' => 'anterior_inicial', 'etiqueta' => $anioAnteriorNumero . ' (Inicial)', 'registro' => $aniosPorNumero[$anioAnteriorNumero] ?? null, 'corte' => null, 'grupo' => 'anterior'];
             // Columna "a corte" OCULTA por ahora en Programación presupuestal (se reutilizará en otro
             // landing): no se borra nada — ni la fecha guardada, ni valor_corte, ni la plantilla.
             if (self::MOSTRAR_COLUMNA_CORTE) {

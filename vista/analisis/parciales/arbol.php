@@ -616,7 +616,8 @@ function renderFilaArbolAnalisis(array $nodo, array $columnasAnios, ?string $pad
 <?php
 // Variación % (vigente vs año anterior Final): solo en la página, nunca en la plantilla.
 $clavesColumnasArbol = array_column($columnasAnios, 'clave');
-$mostrarVariacion = in_array($tab, ['programacion', 'comparativo'], true) && in_array('vigente', $clavesColumnasArbol, true) && in_array('anterior_total', $clavesColumnasArbol, true);
+$claveBaseVariacion = in_array('anterior_total', $clavesColumnasArbol, true) ? 'anterior_total' : 'anterior_inicial';
+$mostrarVariacion = in_array($tab, ['programacion', 'comparativo'], true) && in_array('vigente', $clavesColumnasArbol, true) && in_array($claveBaseVariacion, $clavesColumnasArbol, true);
 $esSuperAdmin = $esSuperAdmin ?? false;
 // Articulación PDI se muestra sin decimales (el resto de pestañas, con 2).
 $decimalesArbol = $tab === 'pdi' ? 0 : 2;
@@ -692,7 +693,7 @@ $arbolExpandidoPorDefecto = $arbolExpandidoPorDefecto ?? true;
                     <?php if ($mostrarVariacion && $columna['clave'] === 'vigente'): ?>
                     <th class="arbol-celda-indexacion" title="Indexación: el criterio con el que se proyecta esta línea (solo hojas), diligenciado desde la plantilla."></th>
                     <th class="porcentaje-grupo" title="Porcentaje que representa esta línea sobre el total de su sección (1, 2, 3...)">%</th>
-                    <th class="variacion" title="Variación: (<?= htmlspecialchars($columna['etiqueta']) ?> − año anterior Final) / año anterior Final">Var. %</th>
+                    <th class="variacion" title="Variación: (<?= htmlspecialchars($columna['etiqueta']) ?> − año anterior <?= $claveBaseVariacion === 'anterior_total' ? 'Final' : 'Inicial' ?>) / año anterior <?= $claveBaseVariacion === 'anterior_total' ? 'Final' : 'Inicial' ?>">Var. %</th>
                     <?php endif; ?>
                     <?php endforeach; ?>
                 </tr>
@@ -997,7 +998,7 @@ document.addEventListener('DOMContentLoaded', function () {
         Array.prototype.forEach.call(tabla.querySelectorAll('.arbol-celda-variacion'), function (celda) {
             var fila = celda.parentNode;
             var celdaVigente = fila.querySelector('[data-clave="vigente"]');
-            var celdaAnterior = fila.querySelector('[data-clave="anterior_total"]');
+            var celdaAnterior = fila.querySelector('[data-clave="<?= $claveBaseVariacion ?>"]');
             var vigente = celdaVigente ? parseFloat(celdaVigente.dataset.valor) : NaN;
             var anterior = celdaAnterior ? parseFloat(celdaAnterior.dataset.valor) : NaN;
             var variacion = (vigente - anterior) / anterior * 100;
@@ -1200,7 +1201,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function actualizarCeldaCorteArbol(fila) {
         var celdaCorte = fila.querySelector('[data-clave="anterior_corte"]');
-        var celdaFinal = fila.querySelector('[data-clave="anterior_total"]');
+        var celdaFinal = fila.querySelector('[data-clave="<?= $claveBaseVariacion ?>"]');
         if (!celdaCorte) {
             return;
         }
