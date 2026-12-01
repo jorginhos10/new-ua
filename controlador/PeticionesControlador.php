@@ -1866,8 +1866,7 @@ class PeticionesControlador
      */
     private function redireccionarConsolidado(): array
     {
-        $origenes = $_POST['item_origen'] ?? [];
-        $origenIds = $_POST['item_origen_id'] ?? [];
+        [$origenes, $origenIds] = $this->leerOrigenesSeleccionados();
         $dependenciaNombre = trim($_POST['dependencia_destino'] ?? '');
         $rolDestinatarioId = (int) ($_POST['rol_destinatario_id'] ?? 0);
 
@@ -1943,8 +1942,7 @@ class PeticionesControlador
      */
     private function archivarConsolidadoGrupo(): array
     {
-        $origenes = $_POST['item_origen'] ?? [];
-        $origenIds = $_POST['item_origen_id'] ?? [];
+        [$origenes, $origenIds] = $this->leerOrigenesSeleccionados();
 
         if (empty($origenes)) {
             return ['No seleccionaste ningún ítem para archivar.', ''];
@@ -2002,6 +2000,36 @@ class PeticionesControlador
     ];
 
     /**
+     * Ítems seleccionados en Consolidado por tipo: [orígenes, origen_ids] en arrays paralelos. Llegan
+     * como un solo campo JSON (items_origen_json) en vez de item_origen[]/item_origen_id[] — con
+     * selecciones grandes los dos inputs por ítem superan el límite de variables por petición
+     * (max_input_vars) y el servidor rechaza o trunca la petición. Se acepta también el formato
+     * viejo de arrays paralelos.
+     */
+    private function leerOrigenesSeleccionados(): array
+    {
+        $crudo = $_POST['items_origen_json'] ?? '';
+        $decodificado = is_string($crudo) && $crudo !== '' ? json_decode($crudo, true) : null;
+
+        if (is_array($decodificado)) {
+            $origenes = [];
+            $origenIds = [];
+
+            foreach ($decodificado as $item) {
+                if (!is_array($item) || empty($item['origen'])) {
+                    continue;
+                }
+                $origenes[] = (string) $item['origen'];
+                $origenIds[] = (int) ($item['origen_id'] ?? 0);
+            }
+
+            return [$origenes, $origenIds];
+        }
+
+        return [$_POST['item_origen'] ?? [], $_POST['item_origen_id'] ?? []];
+    }
+
+    /**
      * Desconsolida una selección arbitraria de ítems ya aprobados (Consolidado por tipo): elimina
      * su fila de peticiones_archivadas, lo que los devuelve a "no procesado" — vuelven a aparecer
      * en Pendientes, ahí agrupados por dependencia de origen (agruparPendientesPorDependencia())
@@ -2011,8 +2039,7 @@ class PeticionesControlador
      */
     private function desconsolidarGrupo(): array
     {
-        $origenes = $_POST['item_origen'] ?? [];
-        $origenIds = $_POST['item_origen_id'] ?? [];
+        [$origenes, $origenIds] = $this->leerOrigenesSeleccionados();
 
         if (empty($origenes)) {
             return ['No seleccionaste ningún ítem para desconsolidar.', ''];

@@ -3529,19 +3529,13 @@ document.addEventListener('DOMContentLoaded', function () {
             campoTipoTexto.textContent = '"' + tipos.join(', ') + '" (' + items.length + ' ítem(s))';
             contenedorCamposItemsRedireccionar.innerHTML = '';
 
-            items.forEach(function (item) {
-                var campoOrigen = document.createElement('input');
-                campoOrigen.type = 'hidden';
-                campoOrigen.name = 'item_origen[]';
-                campoOrigen.value = item.origen || '';
-                contenedorCamposItemsRedireccionar.appendChild(campoOrigen);
-
-                var campoOrigenId = document.createElement('input');
-                campoOrigenId.type = 'hidden';
-                campoOrigenId.name = 'item_origen_id[]';
-                campoOrigenId.value = item.origen_id || '';
-                contenedorCamposItemsRedireccionar.appendChild(campoOrigenId);
-            });
+            var campoItemsOrigenJson = document.createElement('input');
+            campoItemsOrigenJson.type = 'hidden';
+            campoItemsOrigenJson.name = 'items_origen_json';
+            campoItemsOrigenJson.value = JSON.stringify(items.map(function (item) {
+                return { origen: item.origen || '', origen_id: item.origen_id || 0 };
+            }));
+            contenedorCamposItemsRedireccionar.appendChild(campoItemsOrigenJson);
 
             campoDependenciaRedireccionar.value = '';
             campoRolRedireccionar.value = '';
@@ -3599,10 +3593,9 @@ document.addEventListener('DOMContentLoaded', function () {
             agregarCampo('vista', 'consolidado');
             agregarCampo('anio_id', anioIdConsolidado || '');
 
-            items.forEach(function (item) {
-                agregarCampo('item_origen[]', item.origen || '');
-                agregarCampo('item_origen_id[]', item.origen_id || '');
-            });
+            agregarCampo('items_origen_json', JSON.stringify(items.map(function (item) {
+                return { origen: item.origen || '', origen_id: item.origen_id || 0 };
+            })));
 
             document.body.appendChild(formulario);
             formulario.submit();
@@ -3641,10 +3634,9 @@ document.addEventListener('DOMContentLoaded', function () {
             agregarCampo('vista', 'pendientes');
             agregarCampo('anio_id', anioIdConsolidado || '');
 
-            items.forEach(function (item) {
-                agregarCampo('item_origen[]', item.origen || '');
-                agregarCampo('item_origen_id[]', item.origen_id || '');
-            });
+            agregarCampo('items_origen_json', JSON.stringify(items.map(function (item) {
+                return { origen: item.origen || '', origen_id: item.origen_id || 0 };
+            })));
 
             document.body.appendChild(formulario);
             formulario.submit();
