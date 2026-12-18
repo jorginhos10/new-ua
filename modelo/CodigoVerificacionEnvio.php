@@ -21,18 +21,23 @@ class CodigoVerificacionEnvio
         $this->db = Conexion::obtener();
     }
 
-    public function crear(int $usuarioId, string $codigo, string $correo, string $expiraEn): bool
+    /**
+     * El vencimiento se calcula con el reloj de MySQL (el mismo NOW() con el que validarYConsumir()
+     * lo compara): si se calculaba con date() de PHP y los dos servidores tenían zona horaria
+     * distinta, el código nacía ya vencido y se rechazaba aunque fuera el correcto.
+     */
+    public function crear(int $usuarioId, string $codigo, string $correo, int $minutosVigencia = 10): bool
     {
         $consulta = $this->db->prepare(
-            'INSERT INTO codigos_verificacion_envio (usuario_id, codigo, correo, expira_en) VALUES (:usuario_id, :codigo, :correo, :expira_en)'
+            'INSERT INTO codigos_verificacion_envio (usuario_id, codigo, correo, expira_en)
+             VALUES (:usuario_id, :codigo, :correo, DATE_ADD(NOW(), INTERVAL :minutos MINUTE))'
         );
+        $consulta->bindValue('usuario_id', $usuarioId, PDO::PARAM_INT);
+        $consulta->bindValue('codigo', $codigo);
+        $consulta->bindValue('correo', $correo);
+        $consulta->bindValue('minutos', $minutosVigencia, PDO::PARAM_INT);
 
-        return $consulta->execute([
-            'usuario_id' => $usuarioId,
-            'codigo' => $codigo,
-            'correo' => $correo,
-            'expira_en' => $expiraEn,
-        ]);
+        return $consulta->execute();
     }
 
     /** Solo el último código solicitado queda válido. */

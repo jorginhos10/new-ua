@@ -742,6 +742,16 @@ class GastoControlador
             return [null, 'todos los campos obligatorios (*) deben estar diligenciados.'];
         }
 
+        // Límites de las columnas de la tabla: sin esta validación, un texto más largo hacía fallar el
+        // INSERT y todo el archivo se rechazaba con un mensaje genérico, sin decir qué fila.
+        if (mb_strlen($insumo) > 200) {
+            return [null, 'el insumo supera los 200 caracteres permitidos (tiene ' . mb_strlen($insumo) . '). Acórtalo.'];
+        }
+
+        if (mb_strlen($actividad) > 255) {
+            return [null, 'la actividad supera los 255 caracteres permitidos (tiene ' . mb_strlen($actividad) . '). Acórtala.'];
+        }
+
         if (!isset($mapaAnios[$anioTexto])) {
             return [null, "el año \"$anioTexto\" no es válido. Usa el desplegable de la columna."];
         }
@@ -772,6 +782,12 @@ class GastoControlador
 
         if (!is_numeric($costoTexto) || (float) $costoTexto < 0) {
             return [null, 'el costo unitario debe ser un número válido.'];
+        }
+
+        // Excel (con coma decimal) convierte "4,8" en el número 4.8 y "9,10" en 9.1: intval() lo
+        // leía como un solo mes y los demás se perdían sin avisar. Se rechaza con la causa a la vista.
+        if (str_contains($mesesTexto, '.')) {
+            return [null, "los meses \"$mesesTexto\" traen un punto decimal: Excel tomó la lista como un número. Escríbelos separados por coma con la celda en formato Texto (ej: 4,8)."];
         }
 
         $meses = array_filter(
@@ -1248,7 +1264,7 @@ class GastoControlador
 
         $codigo = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $modeloCodigo->invalidarPendientes((int) $usuario['id']);
-        $modeloCodigo->crear((int) $usuario['id'], $codigo, $correo, date('Y-m-d H:i:s', strtotime('+10 minutes')));
+        $modeloCodigo->crear((int) $usuario['id'], $codigo, $correo, 10);
 
         $enviado = (new Correo())->enviar(
             $correo,
